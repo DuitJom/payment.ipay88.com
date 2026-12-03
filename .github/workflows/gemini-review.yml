@@ -1,30 +1,31 @@
-name: Gemini Code Review
+name: Gemini Fix Review
 
 on:
   pull_request:
     types: [opened, synchronize]
 
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
 
 jobs:
-  review:
+  fix:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install Google GenAI SDK & PyGithub
-        run: |
-          pip install google-genai PyGithub
+      - run: pip install google-genai PyGithub
 
-      - name: Run Gemini Review
+      - name: Ask Gemini to produce fixes
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -35,50 +36,52 @@ jobs:
           import os
           from github import Github
           from google import genai
+          from google.genai import types
 
-          # Inisialisasi API
-          api_key = os.environ.get("GEMINI_API_KEY")
-          gh_token = os.environ.get("GITHUB_TOKEN")
-          repo_name = os.environ.get("REPO_NAME")
-          pr_number = int(os.environ.get("PR_NUMBER"))
-
-          client = genai.Client(api_key=api_key)
-          gh = Github(gh_token)
-          repo = gh.get_repo(repo_name)
-          pr = repo.get_pull(pr_number)
-
-          # Kumpul senarai fail dan kod yang diubah (diff)
-          files_diff = []
-          for file in pr.get_files():
-              patch = file.patch if file.patch else "Fail binari atau tiada diff"
-              files_diff.append(f"Fail: {file.filename}\nPerubahan:\n{patch}\n")
-
-          content_to_review = "\n".join(files_diff)
-
-          if not content_to_review.strip():
-              print("Tiada perubahan kod untuk disemak.")
-              exit(0)
-
-          prompt = f"""
-          Anda adalah pakar penilai kod (code reviewer) berpengalaman.
-          Sila semak perubahan kod (PR diff) berikut:
-          
-          {content_to_review[:15000]}
-          
-          Sila berikan maklum balas ringkas dan padat:
-          1. Rumusan perubahan.
-          2. Pepijat (bugs) atau risiko sekuriti yang dikesan (jika ada).
-          3. Cadangan penambahbaikan kod (best practices).
-          Gunakan format Markdown yang kemas.
-          """
-
-          response = client.models.generate_content(
-              model="gemini-2.5-flash",
-              contents=prompt
+          gh = Github(os.environ["GITHUB_TOKEN"])
+          pr = gh.get_repo(os.environ["REPO_NAME"]).get_pull(
+              int(os.environ["PR_NUMBER"])
           )
 
-          # Hantar komen terus ke Pull Request di GitHub
-          comment_body = f"### 🤖 Gemini Code Review\n\n{response.text}"
-          pr.create_issue_comment(comment_body)
-          print("Ulasan kod berjaya dihantar ke PR!")
+          diffs = []
+          for file in pr.get_files():
+              if file.status != "removed" and file.patch:
+                  diffs.append(f"File: {file.filename}\nPatch:\n{file.patch}")
+
+          prompt = f"""
+          Beri perubahan pembaikan yang perlu dibuat. Balas HANYA dalam format
+          unified diff yang boleh diterapkan. Jangan ubah fail tidak berkaitan.
+          Jangan keluarkan penjelasan atau Markdown.
+
+          {''.join(diffs)[:15000]}
+          """
+
+          client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+          result = client.models.generate_content(
+              model="gemini-2.5-flash",
+              contents=prompt,
+          )
+
+          diff = result.text or ""
+          diff = diff.replace("```diff", "").replace("```", "").strip()
+
+          with open("gemini.patch", "w", encoding="utf-8") as f:
+              f.write(diff)
           EOF
+
+      - name: Apply and push fixes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ -s gemini.patch ] && git apply --check gemini.patch; then
+            git apply gemini.patch
+            git add -A
+            git diff --cached --check
+            git diff --cached --quiet || (
+              git commit -m "chore: apply Gemini suggested fixes"
+              git push
+            )
+          else
+            echo "Gemini did not return a valid patch"
+          fi
