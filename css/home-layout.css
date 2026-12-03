@@ -1,0 +1,76 @@
+/* Homepage sizing follows the public DuitJom site's content widths.
+   Keep the existing narrower layouts for the subsequent payment steps. */
+body[data-page="home"]:has(#mainPage:not(.hidden)) {
+    --home-content-max: 1400px;
+    --home-calculator-max: 500px;
+    --home-gutter: 32px;
+    --home-header-height: 80px;
+    padding-top: var(--home-header-height);
+}
+
+body[data-page="home"]:has(#mainPage:not(.hidden)) > header > div {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: var(--home-content-max);
+    height: calc(var(--home-header-height) - 1px);
+    padding: 0 var(--home-gutter);
+}
+
+body[data-page="home"]:has(#mainPage:not(.hidden)) > header img {
+    max-width: clamp(112px, 34vw, 160px);
+}
+
+#mainPage #loanCalculator .loan-container {
+    width: calc(100% - 2 * var(--home-gutter));
+    max-width: var(--home-content-max);
+}
+
+#mainPage #loanCalculator .calculator-panel {
+    max-width: var(--home-calculator-max);
+}
+
+#mainPage #loanInformation .info-hero {
+    padding-inline: var(--home-gutter);
+}
+
+#mainPage #loanInfoTitle {
+    max-width: 900px;
+    margin-inline: auto;
+    font-size: clamp(2rem, 4.25vw, 3.8rem);
+}
+
+#mainPage #loanInformation .info-faq {
+    width: 100%;
+    max-width: 800px;
+    padding-inline: var(--home-gutter);
+}
+
+body[data-page="home"] #siteFooter :is(.footer-main, .trust-cards) {
+    box-sizing: border-box;
+    max-width: var(--home-content-max);
+    padding-inline: var(--home-gutter);
+}
+
+@media (max-width: 992px) {
+    body[data-page="home"]:has(#mainPage:not(.hidden)) {
+        --home-header-height: 70px;
+    }
+}
+
+@media (max-width: 768px) {
+    body[data-page="home"]:has(#mainPage:not(.hidden)) {
+        --home-gutter: 16px;
+    }
+}
+
+@media (max-width: 340px) {
+    #mainPage #loanInfoTitle {
+        font-size: 1.8rem;
+    }
+}
+
+@media (min-width: 900px) {
+    #mainPage #loanInformation .info-features-grid {
+        max-width: var(--home-content-max);
+    }
+}
