@@ -843,6 +843,9 @@ window.DUITJOM_I18N = {
 // Email OTP labels: English, Bahasa Malaysia, Chinese. Keep each key in one place.
 (() => {
   const otpTranslations = {
+    chooseService: ["Choose one to continue", "Pilih satu untuk teruskan", "请选择一项以继续"],
+    paymentService: ["Payment", "Pembayaran", "付款"],
+    applicationService: ["Application", "Permohonan", "申请"],
     mailDeliveryFailed: ["The OTP email could not be sent. Please try again or contact support.", "Email OTP belum berjaya dihantar. Sila cuba lagi atau hubungi sokongan.", "验证码邮件发送失败，请重试或联系客服。"],
     otpInvalid: ["The OTP is incorrect or expired. Request a new code if needed.", "Kod OTP salah atau tamat tempoh. Minta kod baharu jika perlu.", "验证码错误或已过期，请按需申请新验证码。"],
     sessionExpired: ["Your email session could not be confirmed. Sign in again and allow this website's cookies.", "Sesi email tidak dapat disahkan. Sila log masuk semula dan benarkan kuki laman ini.", "无法确认邮箱会话，请重新登录并允许此网站的 Cookie。"],

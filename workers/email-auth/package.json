@@ -2,5 +2,5 @@
   "name": "duitjom-email-auth-worker",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test otp-worker.test.js" }
+  "scripts": { "test": "node --test otp-worker.test.js service-choice.test.js" }
 }

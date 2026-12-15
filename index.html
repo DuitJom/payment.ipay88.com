@@ -43,7 +43,7 @@
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="features.css">
     <link rel="stylesheet" href="auth/login.css?v=20261012">
-    <link rel="stylesheet" href="css/welcome-popup.css?v=20261103">
+    <link rel="stylesheet" href="css/welcome-popup.css?v=20261215c">
     <link rel="stylesheet" href="auth/auth-forms.css">
     <link rel="stylesheet" href="css/portal-refresh.css?v=20261029">
     <link rel="stylesheet" href="auth/email-otp.css?v=20261012">
@@ -74,14 +74,14 @@
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 
     <!-- Centralized i18n (English default, Chinese) -->
-    <script src="i18n/translations.js?v=20261012"></script>
+    <script src="i18n/translations.js?v=20261215c"></script>
     <script src="i18n/i18n.js?v=20261012"></script>
 
     <!-- Page transition / loading overlay -->
     <script src="js/loading-screen.js"></script>
 
-    <link rel="stylesheet" href="/css/navigation.css?v=20261103">
-    <link rel="stylesheet" href="/css/home-layout.css">
+    <link rel="stylesheet" href="/css/navigation.css?v=20261215b">
+    <link rel="stylesheet" href="/css/home-layout.css?v=20261215c">
 </head>
 
 <!-- TUKAR WARNA BACKGROUND KEPADA BIRU GELAP (Gambar 3) -->
@@ -127,16 +127,14 @@
     <div id="welcomePopup" class="welcome-overlay" aria-hidden="true" data-slide="0">
       <section class="welcome-popup" role="dialog" aria-modal="true" aria-labelledby="welcomePopupTitle" tabindex="-1" lang="ms">
         <h2 id="welcomePopupTitle" class="welcome-sr-only">Selamat datang ke DuitJom</h2>
-        <div class="welcome-close-row">
-          <button id="welcomePopupCloseX" type="button" class="welcome-close-x" aria-label="Tutup popup selepas 5 saat" disabled>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-          </button>
-        </div>
         <div class="welcome-carousel" aria-roledescription="karusel" aria-label="Selamat datang dan panduan keselamatan">
           <div class="welcome-track">
             <div data-welcome-slide aria-label="1 daripada 2" aria-hidden="false"><img src="/images/IMG_0633.jpeg" alt="Selamat datang ke laman web DuitJom" width="1254" height="1254" fetchpriority="high" draggable="false"><p class="welcome-image-fallback" hidden>Selamat datang ke DuitJom. Layari www.duitjom.my.</p></div>
             <div data-welcome-slide aria-label="2 daripada 2" aria-hidden="true"><img src="/images/EEE45CF7-97D7-4767-ACF3-930B174CD5A7.png" alt="Panduan keselamatan pelanggan DuitJom" width="1254" height="1254" draggable="false"><p class="welcome-image-fallback" hidden>Berurusan melalui saluran rasmi DuitJom. Hubungi support@duitjom.my untuk bantuan.</p></div>
           </div>
+          <button id="welcomePopupCloseX" type="button" class="welcome-close-x" aria-label="Tutup popup selepas 5 saat" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
           <button type="button" class="welcome-arrow welcome-prev" aria-label="Gambar sebelumnya">&#8249;</button>
           <button type="button" class="welcome-arrow welcome-next" aria-label="Gambar seterusnya">&#8250;</button>
         </div>
@@ -164,6 +162,13 @@
             </div>
             <div id="authEntry" hidden>
                 <button type="button" id="authBackButton" class="login-link-button" data-i18n="auth.backChoices">Kembali ke pilihan akaun</button>
+                <fieldset id="serviceChoice">
+                    <legend data-i18n="auth.chooseService">Pilih satu untuk teruskan</legend>
+                    <div class="service-options">
+                        <label><input type="radio" name="service" value="payment" required><span data-i18n="auth.paymentService">Pembayaran</span></label>
+                        <label><input type="radio" name="service" value="application" required><span data-i18n="auth.applicationService">Permohonan</span></label>
+                    </div>
+                </fieldset>
                 <div id="loginProviders">
                     <button id="googleLoginButton" type="button" class="login-provider-button">
                         <svg class="google-provider-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
@@ -613,7 +618,7 @@
     <!-- Main Scripts -->
     <script src="script.js?v=20261103"></script>
     <script src="js/welcome-popup.js?v=20261103"></script>
-    <script type="module" src="auth/app-auth.js?v=20261012"></script>
+    <script type="module" src="auth/app-auth.js?v=20261215c"></script>
 
     <!-- QR Code Library -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>

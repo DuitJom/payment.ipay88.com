@@ -9,3 +9,73 @@ body.login-page > header #languageToggle{background:#f0f7ff!important;border-col
 #languageMenu > div > button:hover{background:#eaf6ff!important}
 #sidebarToggleButton{color:#003366!important;min-width:44px;min-height:44px;display:grid;place-items:center}
 .sidebar-nav a{text-decoration:none}
+
+/* Reserve room for both controls even with the longest locale label. */
+body.login-page > header > div > div:first-child,
+header.navbar .brand {
+    min-width: 0;
+}
+body.login-page > header > div > div:last-child,
+header.navbar .nav-actions {
+    flex-shrink: 0;
+}
+body.login-page > header #languageToggle {
+    min-height: 44px;
+    font-size: 12px;
+}
+header.navbar .brand img {
+    max-width: 100%;
+    object-fit: contain;
+}
+header.navbar :is(.menu-button, .back-button) {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+}
+header.navbar .navbar-inner {
+    gap: 12px;
+}
+body.login-page > header > div,
+header.navbar .navbar-inner {
+    padding-inline: clamp(12px, 4vw, 32px);
+}
+@media (max-width: 420px) {
+    body.login-page > header > div > div:last-child,
+    header.navbar .nav-actions {
+        gap: 6px;
+    }
+    body.login-page > header #languageToggle {
+        padding-inline: 6px;
+    }
+    body.login-page > header #languageToggle .lang-current-flag {
+        display: none;
+    }
+    header.navbar .back-button {
+        white-space: nowrap;
+    }
+}
+
+.navbar ~ :is(main, section, footer),
+.auth-shell, .auth-footer, .page-nav .nav-label {
+    overflow-wrap: anywhere;
+}
+.auth-shell .auth-primary {
+    text-align: center;
+}
+@media (max-width: 480px) {
+    .page-nav {
+        gap: 6px;
+    }
+}
+.navbar ~ .hero h1,
+.navbar ~ main .hero h1 {
+    font-size: clamp(1.8rem, 6vw, 3rem);
+    line-height: 1.12;
+}
+.navbar ~ .hero,
+.navbar ~ main .hero {
+    padding-block: clamp(28px, 5vw, 56px);
+}
+.auth-shell .auth-card {
+    padding: clamp(16px, 4vw, 24px);
+}
