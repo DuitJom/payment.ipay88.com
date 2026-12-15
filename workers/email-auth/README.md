@@ -151,3 +151,13 @@ Selepas deployment backend dan frontend, jalankan aliran sebenar ini menggunakan
 6. Jika gagal, simpan hanya HTTP status, `code`, `requestId` dan ID mesej untuk diagnosis. 403 JSON Turnstile, 403 HTML WAF, 429 kuota, 502 Mailjet dan 503 konfigurasi memerlukan pembetulan berbeza.
 
 Build Cloudflare Worker yang merah dalam GitHub juga boleh berpunca daripada entry point, nama Worker, binding atau konfigurasi CI. Semak log build bagi deployment yang tepat; itu tidak membuktikan punca 403 ketika pelanggan meminta OTP.
+
+## Service selection and activity emails
+
+Use the same D1 binding as the existing authentication Worker. For an existing database with migrations through 0003, apply `migrations/0004-service-choice.sql` once. For a fresh database use `schema.sql` alone. Coordinate the Worker and web releases. Older forms and in-flight challenges without a service selection will require a refresh and a new request.
+
+Set `ADMIN_NOTIFY_EMAIL` as a private Worker secret for the authorized recipient and `FIREBASE_WEB_API_KEY` for the same Firebase project used by the portal. Keep the existing Mailjet, Turnstile and OTP secrets. Do not commit recipient addresses or secrets. Check the existing queue before enabling delivery because older pending alerts will also be processed.
+
+Route POST and OPTIONS for `/api/google-activity` to the same handler as the email routes. Preserve the scheduled retry handler. Google notifications are best effort until the Worker accepts the event. A missing profile is represented by a dash. No session is created by the Google notification endpoint.
+
+Run `node --test service-choice.test.js` to check validation, redaction and delivery using mocked providers. After deployment, use a test account and check delivery for both choices. The choice records customer intent and does not redirect to a different destination.

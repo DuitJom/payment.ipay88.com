@@ -1,5 +1,5 @@
 // Dedicated email auth module. handleEmailAuth returns null for other routes.
-const AUTH_ROUTES = new Set(["/api/send-otp", "/api/verify-otp", "/api/send-link", "/api/verify-link", "/api/session", "/api/logout"]);
+const AUTH_ROUTES = new Set(["/api/google-activity", "/api/send-otp", "/api/verify-otp", "/api/send-link", "/api/verify-link", "/api/session", "/api/logout"]);
 const COOKIE_NAME = "__Host-duitjom_session";
 const OTP_TTL = 300;
 const RESEND_SECONDS = 60;
@@ -208,12 +208,16 @@ const ACTIVITY_LABELS = {
   otp_requested: 'Permintaan OTP diterima',
   magic_link_requested: 'Permintaan Magic Link diterima'
 };
+function serviceChoice(value) {
+  if (value !== 'payment' && value !== 'application') reject('INVALID_PURPOSE', 400, 'Sila pilih Pembayaran atau Permohonan.');
+  return value;
+}
 function activityStatement(db, event, condition = '1', conditionArgs = []) {
   return db.prepare(`INSERT OR IGNORE INTO email_auth_events
-    (id,email,event_type,method,intent,created_at,notification_status,next_attempt_at)
-    SELECT ?1,?2,?3,?4,?5,?6,?7,?6 WHERE ${condition}`)
+    (id,email,event_type,method,intent,created_at,notification_status,next_attempt_at,purpose)
+    SELECT ?1,?2,?3,?4,?5,?6,?7,?6,?8 WHERE ${condition}`)
     .bind(event.id,event.email,event.type,event.method,event.intent,event.time,
-      ['sign_in','sign_up'].includes(event.type) ? 'pending' : 'skipped', ...conditionArgs);
+      ['sign_in','sign_up'].includes(event.type) ? 'pending' : 'skipped', event.purpose, ...conditionArgs);
 }
 export async function drainAdminNotifications(env) {
   // Leave events queued until an administrator configures a destination.
@@ -239,18 +243,21 @@ export async function drainAdminNotifications(env) {
     if (!event) break;
     try {
       const title=ACTIVITY_LABELS[event.event_type];
-      const method=event.method==='email_otp' ? 'Email OTP' : 'Magic Link';
-      const time=new Intl.DateTimeFormat('ms-MY', {
-        timeZone:'Asia/Kuala_Lumpur',dateStyle:'medium',timeStyle:'long'
-      }).format(new Date(event.created_at*1000));
+      const profile = await db.prepare(
+        'SELECT full_name, substr(mykad,-4) AS ic, substr(phone,-4) AS phone FROM email_auth_profiles WHERE email=?1'
+      ).bind(event.email).first();
+      const masked = digits => /^\d{4}$/.test(digits) ? '••••' + digits : '—';
+      const fields = [
+        ['Nama', profile?.full_name || '—'],
+        ['MyKad', masked(profile?.ic)],
+        ['Telefon', masked(profile?.phone)],
+        ['Pilihan', { payment:'Pembayaran', application:'Permohonan' }[event.purpose] || '—']
+      ];
       const messageId=await sendTransactionalEmail(env,recipient,{
         Subject:`DuitJom: ${title}`,
-        TextPart:`${title}\nEmail pelanggan: ${event.email}\nKaedah: ${method}\nMasa Malaysia: ${time}\nRujukan: ${event.id}`,
-        HTMLPart:frame(title,`<p>Aktiviti pelanggan telah direkodkan.</p>
-          <p><strong>Email pelanggan:</strong> ${escapeHTML(event.email)}<br>
-          <strong>Kaedah:</strong> ${method}<br>
-          <strong>Masa Malaysia:</strong> ${escapeHTML(time)}<br>
-          <strong>Rujukan:</strong> ${escapeHTML(event.id)}</p>`)
+        TextPart: fields.map(([key,value]) => `${key}: ${value}`).join('\n'),
+        HTMLPart: '<p>' + fields.map(([key,value]) =>
+          `<strong>${key}:</strong> ${escapeHTML(value)}`).join('<br>') + '</p>'
       },event.id);
       await db.prepare(`UPDATE email_auth_events SET notification_status='sent',
         mailjet_message_id=?1,locked_until=0 WHERE id=?2 AND attempts=?3`)
@@ -291,6 +298,7 @@ async function accountIntent(db, email, intent, profile) {
 async function sendOtp(request, env, db, origin, requestId, kind = "otp") {
   const data = await readBody(request);
   const email = emailAddress(data.email);
+  const purpose = serviceChoice(data.purpose);
   pepper(env);
   mailSettings(env);
   await rateLimit(db, env, `send-ip:${request.headers.get("CF-Connecting-IP") || "unknown"}`, 30);
@@ -314,9 +322,9 @@ async function sendOtp(request, env, db, origin, requestId, kind = "otp") {
     reject("RESEND_COOLDOWN", 429, "Sila tunggu sebelum meminta OTP baharu.", Math.max(1, RESEND_SECONDS - (timestamp - existing.created_at)));
   }
   try {
-    await db.prepare(`INSERT INTO email_auth_pending_profiles(challenge_id, intent, kind, full_name, mykad, phone)
-      VALUES (?1, ?2, ?3, ?4, ?5, ?6)`).bind(challengeId, flow.intent, kind,
-      flow.profile?.fullName || null, flow.profile?.mykad || null, flow.profile?.phone || null).run();
+    await db.prepare(`INSERT INTO email_auth_pending_profiles(challenge_id, intent, kind, full_name, mykad, phone, purpose)
+      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)`).bind(challengeId, flow.intent, kind,
+      flow.profile?.fullName || null, flow.profile?.mykad || null, flow.profile?.phone || null, purpose).run();
     const link = `${origin}/index.html#${new URLSearchParams({ auth:'link', email, token:otp, challengeId })}`;
     const messageId = await sendTransactionalEmail(env, email, kind === 'link' ? {
       Subject:'Pautan Log Masuk DuitJom',
@@ -334,7 +342,7 @@ async function sendOtp(request, env, db, origin, requestId, kind = "otp") {
     throw error;
   }
   await activityStatement(db, {
-    id:`request:${challengeId}`,email,
+    id:`request:${challengeId}`,email,purpose,
     type:kind==='link'?'magic_link_requested':'otp_requested',
     method:kind==='link'?'magic_link':'email_otp',intent:flow.intent,time:timestamp
   }).run();
@@ -371,6 +379,7 @@ async function verifyOtp(request, env, db, context, requestId, kind = "otp") {
   const pending = await db.prepare(`SELECT p.*, c.expires_at, c.consumed FROM email_otp_challenges c
     LEFT JOIN email_auth_pending_profiles p ON p.challenge_id = c.challenge_id
     WHERE c.email = ?1 AND (?2 IS NULL OR c.challenge_id = ?2)`).bind(email, data.challengeId || null).first();
+  if (pending) serviceChoice(pending.purpose);
   if (pending && (pending.kind || 'otp') !== kind) invalidOtp();
   if (pending?.expires_at <= now() && pending.consumed === 0) reject('OTP_EXPIRED', 400, 'Kod OTP telah tamat tempoh. Sila minta kod OTP baharu.');
   // Reserve one of five attempts in one statement; simultaneous requests cannot exceed it.
@@ -410,11 +419,11 @@ async function verifyOtp(request, env, db, context, requestId, kind = "otp") {
   }
   // The activity and notification queue entry commit with the new session.
   statements.push(activityStatement(db, {
-    id:`auth:${row.challenge_id}`,email,
+    id:`auth:${row.challenge_id}`,email,purpose:pending.purpose,
     type:pending?.intent==='register'?'sign_up':'sign_in',
     method:kind==='link'?'magic_link':'email_otp',
     intent:pending?.intent || 'legacy',time:timestamp
-  }, 'EXISTS (SELECT 1 FROM email_auth_sessions WHERE challenge_id=?8)', [row.challenge_id]));
+  }, 'EXISTS (SELECT 1 FROM email_auth_sessions WHERE challenge_id=?9)', [row.challenge_id]));
   const results = await db.batch(statements);
   if (results[1]?.meta?.changes !== 1) invalidOtp();
   if (env.WELCOME_EMAIL_ENABLED === "true") context?.waitUntil?.(drainWelcomeEmails(env));
@@ -458,6 +467,35 @@ export async function cleanupEmailAuth(env) {
     db.prepare("DELETE FROM email_auth_sessions WHERE expires_at <= ?1").bind(timestamp)
   ]);
 }
+// A Google alert requires a fresh Firebase sign-in. Never trust a client-supplied email.
+async function googleActivity(request, env, db, context, requestId) {
+  const { idToken, purpose } = await readBody(request);
+  serviceChoice(purpose);
+  await rateLimit(db, env, 'google-activity:' + (request.headers.get('CF-Connecting-IP') || 'unknown'), 30);
+  const invalid = () => reject('INVALID_GOOGLE_LOGIN', 401, 'Pengesahan Google gagal.');
+  if (typeof idToken !== 'string' || idToken.split('.').length !== 3) invalid();
+  const key = secret(env.FIREBASE_WEB_API_KEY, 'FIREBASE_WEB_API_KEY');
+  const { response, data } = await upstream(
+    'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' + encodeURIComponent(key),
+    { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ idToken }) },
+    7000, requestId, 'firebase'
+  );
+  const user = data?.users?.[0];
+  if (!response.ok || !user?.emailVerified || user.disabled) invalid();
+  let claims;
+  try {
+    claims = JSON.parse(atob(idToken.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+  } catch { invalid(); }
+  const timestamp = now();
+  if (claims?.aud !== 'duitjom-sign-up-in' || claims.sub !== user.localId ||
+      claims.firebase?.sign_in_provider !== 'google.com' || !Number.isInteger(claims.auth_time) ||
+      claims.auth_time > timestamp + 30 || claims.auth_time < timestamp - 300) invalid();
+  const email = emailAddress(user.email);
+  const id = 'google:' + await mac(env, user.localId + ':' + claims.auth_time);
+  await activityStatement(db, {id, email, purpose, type:'sign_in', method:'google', intent:'login', time:timestamp}).run();
+  scheduleAdminNotifications(env, context);
+}
+
 export async function handleEmailAuth(request, env, context) {
   const path = new URL(request.url).pathname;
   if (!AUTH_ROUTES.has(path)) return null;
@@ -471,6 +509,10 @@ export async function handleEmailAuth(request, env, context) {
     const expectedMethod = path === "/api/session" ? "GET" : "POST";
     if (request.method !== expectedMethod) reject("METHOD_NOT_ALLOWED", 405, "Kaedah permintaan tidak dibenarkan.");
     const db = database(env);
+    if (path === '/api/google-activity') {
+      await googleActivity(request, env, db, context, requestId);
+      return json({ success:true, requestId }, 200, cors);
+    }
     if (path === "/api/send-otp" || path === "/api/send-link") return json({ ...await sendOtp(request, env, db, origin, requestId, path.endsWith("link") ? "link" : "otp"), requestId }, 200, cors);
     if (path === "/api/verify-otp" || path === "/api/verify-link") {
       const result = await verifyOtp(request, env, db, context, requestId, path.endsWith("link") ? "link" : "otp");

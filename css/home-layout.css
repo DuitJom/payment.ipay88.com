@@ -150,3 +150,17 @@ body[data-page="home"] #siteFooter :is(.footer-main, .trust-cards) {
     width: min(82vw, 440px, calc(100dvh - 170px));
 }
 #welcomePopup .welcome-preference { white-space: normal; }
+
+#serviceChoice { margin: 12px 0 18px; padding: 0; border: 0; min-width: 0; }
+#serviceChoice legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: #334155; }
+.service-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.service-options label { position: relative; cursor: pointer; }
+#serviceChoice input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: inherit; }
+.service-options span {
+    display: grid; place-items: center; min-height: 44px; padding: 6px 2px;
+    color: #003366; font-size: 13px; font-weight: 700; border: 1px solid #a9c5dd;
+    background: white; border-radius: 12px;
+}
+.service-options input:checked + span { color: white; background: #003366; border-color: #003366; }
+.service-options input:focus-visible + span { outline: 3px solid #0284c7; outline-offset: 2px; }
+@media (max-width: 340px) { .service-options { grid-template-columns: 1fr; } }

@@ -36,10 +36,23 @@ const root = path.resolve(__dirname, '..');
     assert.equal(await page.locator('#welcomePopupCloseX').isDisabled(), false);
     await page.clock.fastForward(60000);
     assert.equal(await page.locator('#welcomePopup').getAttribute('aria-hidden'), 'false', 'Never auto-close');
+    assert.equal(await page.locator('.welcome-carousel #welcomePopupCloseX').count(), 1);
     await page.locator('#welcomeDontShow').check();
     await page.locator('#welcomePopupCloseX').click();
     await page.reload({waitUntil:'networkidle'});
     assert.equal(await page.locator('#welcomePopup').getAttribute('aria-hidden'), 'true', 'Remember opt-out');
+    for (const intent of ['login', 'register']) {
+      await page.locator('#authChooser [data-auth-intent="' + intent + '"]').click();
+      assert(await page.locator('#emailLoginButton').isDisabled());
+      if (intent === 'login') assert(await page.locator('#googleLoginButton').isDisabled());
+      const options = page.locator('#serviceChoice input');
+      assert.equal(await options.count(), 2);
+      await options.nth(0).check();
+      await options.nth(1).check();
+      assert.equal(await options.nth(0).isChecked(), false);
+      assert(await page.locator('#emailLoginButton').isEnabled());
+      await page.locator('#authBackButton').click();
+    }
     await page.locator('#languageToggle').click();
     await page.locator('[data-locale-option="ms"]').click();
     assert.equal(await page.locator('html').getAttribute('lang'), 'ms');

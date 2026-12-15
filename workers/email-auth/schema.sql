@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS email_auth_outbox (
 CREATE TABLE IF NOT EXISTS email_auth_pending_profiles (
   challenge_id TEXT PRIMARY KEY,
   intent TEXT NOT NULL CHECK(intent IN ('login', 'register', 'legacy')),
+  purpose TEXT CHECK(purpose IN ('payment','application')),
   kind TEXT NOT NULL CHECK(kind IN ('otp', 'link')),
   full_name TEXT,
   mykad TEXT,
@@ -65,8 +66,9 @@ CREATE TABLE IF NOT EXISTS email_auth_profiles (
 CREATE TABLE IF NOT EXISTS email_auth_events (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL,
+  purpose TEXT CHECK(purpose IN ('payment','application')),
   event_type TEXT NOT NULL CHECK(event_type IN ('otp_requested','magic_link_requested','sign_in','sign_up')),
-  method TEXT NOT NULL CHECK(method IN ('email_otp','magic_link')),
+  method TEXT NOT NULL CHECK(method IN ('email_otp','magic_link','google')),
   intent TEXT NOT NULL,
   created_at INTEGER NOT NULL,
   notification_status TEXT NOT NULL CHECK(notification_status IN ('skipped','pending','sending','sent','failed')),

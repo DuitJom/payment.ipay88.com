@@ -37,12 +37,17 @@ const resendCooldowns = new Map();
 let resendTimer = null;
 let lastMessage = null;
 let authIntent = null;
+const services = Array.from(document.querySelectorAll('#serviceChoice input'));
+const selectedService = () => services.find(input => input.checked)?.value;
+services.forEach(input => input.addEventListener('change', updateControls));
 let authMethod = 'otp';
 let pendingLink = null;
 const noticeSwitch = byId('accountSwitchNotice');
 function showEntry(intent, focus = true) {
   if (otpBusy || googleBusy) return;
   authIntent = intent;
+  services.forEach(input => { input.checked = false; });
+  visible(byId('serviceChoice'), true);
   authMethod = 'otp';
   pendingEmail = null; pendingChallengeId = null; pendingLink = null;
   clearDigits(); clearMessage();
@@ -64,7 +69,8 @@ function showEntry(intent, focus = true) {
   }
   if (intent) openEmailForm(false);
   updateMethodLabel(); tickCountdown();
-  if (focus && intent) (intent === 'register' ? byId('registerName') : emailInput)?.focus();
+  updateControls();
+  if (focus && intent) services[0]?.focus();
 }
 function updateMethodLabel() {
   const key = authMethod === 'link' ? 'sendLink' : authIntent === 'register' ? 'getOtp' : 'continueButton';
@@ -227,13 +233,15 @@ function cooldownDeadline() {
 function updateControls() {
   const busy = otpBusy || googleBusy;
   const coolingDown = Date.now() < cooldownDeadline();
-  if (requestButton) requestButton.disabled = busy || coolingDown;
+  const needsChoice = !selectedService();
+  services.forEach(input => { input.disabled = busy || !!pendingChallengeId; });
+  if (requestButton) requestButton.disabled = busy || coolingDown || needsChoice;
   if (verifyButton) verifyButton.disabled = busy || !pendingEmail || (!pendingLink && otpInputs.map(i => i.value).join("").length !== 6);
   if (resendButton) {
     resendButton.disabled = busy || coolingDown;
     resendButton.setAttribute("aria-disabled", String(resendButton.disabled));
   }
-  if (googleButton) googleButton.disabled = busy;
+  if (googleButton) googleButton.disabled = busy || needsChoice;
   document.querySelectorAll('[data-auth-intent], #authBackButton, #magicToggleButton, #emailToggleButton, #accountSwitchNotice').forEach(button => { button.disabled = busy; });
   if (logoutButton) logoutButton.disabled = googleBusy;
   if (continueButton) continueButton.disabled = !canContinue() || continuing;
@@ -272,6 +280,7 @@ emailInput?.addEventListener("input", () => {
     pendingEmail = null;
     pendingChallengeId = null;
     pendingLink = null;
+    visible(byId("serviceChoice"), true);
     visible(byId("otpSection"), false);
     clearDigits();
     clearMessage();
@@ -377,7 +386,7 @@ function restoreEmailSession() {
   return restoringSession;
 }
 async function requestOtp(resending = false) {
-  if (otpBusy || googleBusy || Date.now() < cooldownDeadline()) return;
+  if (!selectedService() || otpBusy || googleBusy || Date.now() < cooldownDeadline()) return;
   clearMessage();
   const email = emailInput?.value.trim().toLowerCase();
   if (!EMAIL_PATTERN.test(email || "")) {
@@ -395,7 +404,7 @@ async function requestOtp(resending = false) {
   updateControls();
   try {
     showMessage(authMethod === 'link' ? 'auth.sendingLink' : 'auth.sendingOtp');
-    const result = await callWorker(authMethod === 'link' ? '/api/send-link' : '/api/send-otp', { email, intent:authIntent, profile, turnstileToken: window.loginTurnstileToken });
+    const result = await callWorker(authMethod === 'link' ? '/api/send-link' : '/api/send-otp', { email, intent:authIntent, purpose:selectedService(), profile, turnstileToken: window.loginTurnstileToken });
     if (version !== actionVersion) return;
     if (result.authFlowVersion !== 2) throw { messageKey:"auth.backendUpdateRequired" };
     if (typeof result.challengeId !== "string" || !/^[a-f0-9-]{36}$/.test(result.challengeId)) {
@@ -516,6 +525,8 @@ const firebaseReady = googleButton ? import("../firebase-config.js")
     console.error("Google sign-in initialization failed", error);
   }) : Promise.resolve();
 googleButton?.addEventListener("click", async () => {
+  const purpose = selectedService();
+  if (!purpose) return;
   if (otpBusy || googleBusy) return;
   clearMessage();
   const version = ++actionVersion;
@@ -526,6 +537,10 @@ googleButton?.addEventListener("click", async () => {
     if (!firebase || firebaseError) throw { messageKey: "auth.googleUnavailable" };
     const result = await firebase.signInWithPopup(firebase.auth, firebase.googleProvider);
     if (version !== actionVersion) return;
+    // Only a new popup sign-in triggers an alert. Restoring a session does not.
+    void result.user.getIdToken().then(idToken =>
+      callWorker('/api/google-activity', { idToken, purpose })
+    ).catch(() => console.warn('Google activity notification unavailable'));
     handleFirebaseState(result.user);
     if (!canContinue()) throw { messageKey: "auth.needVerification" };
     continueButton?.focus();
@@ -552,6 +567,8 @@ if (linkParams.get('auth') === 'link') {
   showEntry('login', false);
   const token = linkParams.get('token'), email = linkParams.get('email'), challengeId = linkParams.get('challengeId');
   if (/^[a-f0-9]{64}$/.test(token || '') && EMAIL_PATTERN.test(email || '') && /^[a-f0-9-]{36}$/.test(challengeId || '')) {
+    // The Worker retains the selection made before sending the link.
+    visible(byId('serviceChoice'), false);
     emailInput.value = email; pendingEmail = email; pendingChallengeId = challengeId; pendingLink = token;
     visible(byId('otpSection'), true);
     visible(document.querySelector('.login-otp-fieldset'), false); visible(resendButton, false);
