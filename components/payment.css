@@ -145,7 +145,7 @@ dialog::backdrop { background: linear-gradient(145deg, #17448db3, #4d3b88b3); ba
 .bank-dialog-footer { background: #f7f9fd; border-top: 1px solid #edf1f8; padding: 14px; text-align: center; font-size: 10px; color: #7c8da9; }
 .qr-preview-dialog { width: calc(100% - 20px); max-width: 800px; max-height: 95vh; max-height: 95dvh; padding-bottom: 18px; overflow-y: auto; }
 .qr-preview-viewport { margin: 0 14px; border: 1px solid #dce6f8; border-radius: 14px; max-height: 62vh; max-height: 62dvh; overflow: auto; overscroll-behavior: contain; background: #edf3fc; }
-#qrPreviewImage { display: block; width: 100%; min-width: 480px; max-width: none; height: auto; }
+#qrPreviewImage { display: block; width: 100%; max-width: 100%; height: auto; }
 .preview-hint { color: #7b8ca6; font-size: 10px; text-align: center; padding: 12px 20px; }
 .qr-preview-dialog > .primary-button { width: calc(100% - 36px); margin: 0 18px; }
 .support-dialog { width: calc(100% - 40px); max-width: 390px; padding: 30px 24px; text-align: center; }
@@ -162,6 +162,10 @@ dialog::backdrop { background: linear-gradient(145deg, #17448db3, #4d3b88b3); ba
 html:has(dialog[open]) { overflow: hidden; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 480px) { .bank-dialog { margin: auto auto max(16px, env(safe-area-inset-bottom, 0px)); border-radius: 23px; } }
+@media (max-width: 420px) {
+  .customer-details, .reference-row { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .method-tab { min-height: 44px; }
+}
 @media (max-width: 360px) { .payment-shell { padding: 0 16px; } .nav-label { font-size: 8px; letter-spacing: .6px; } .method-card, .receipt-card, .qr-card { padding: 18px; } .method-tab { font-size: 9px; } .amount-card { padding: 21px; } .qr-kicker { font-size: 8px; letter-spacing: .5px; } .qr-image-caption { font-size: 9px; } .qr-card .time-track { margin: 0 -18px -18px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 

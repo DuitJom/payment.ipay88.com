@@ -192,6 +192,12 @@
         .svg-icon { width: 56px; height: 56px; }
         h1 { font-size: 1.8rem; }
     }
+body { overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+    h1 { font-size: clamp(1.65rem, 7vw, 2rem); line-height: 1.2; }
+    h2 { font-size: 1.25rem; line-height: 1.35; }
+    ul, ol { padding-inline-start: 1.3rem; }
+}
 </style>
 </head>
 <body>

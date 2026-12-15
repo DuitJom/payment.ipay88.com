@@ -1,6 +1,6 @@
 /* Homepage sizing follows the public DuitJom site's content widths.
    Keep the existing narrower layouts for the subsequent payment steps. */
-body[data-page="home"]:has(#mainPage:not(.hidden)) {
+body[data-page="home"] {
     --home-content-max: 1400px;
     --home-calculator-max: 500px;
     --home-gutter: 32px;
@@ -8,16 +8,17 @@ body[data-page="home"]:has(#mainPage:not(.hidden)) {
     padding-top: var(--home-header-height);
 }
 
-body[data-page="home"]:has(#mainPage:not(.hidden)) > header > div {
+body[data-page="home"] > header > div {
     box-sizing: border-box;
     width: 100%;
     max-width: var(--home-content-max);
     height: calc(var(--home-header-height) - 1px);
+    gap: 10px;
     padding: 0 var(--home-gutter);
 }
 
-body[data-page="home"]:has(#mainPage:not(.hidden)) > header img {
-    max-width: clamp(112px, 34vw, 160px);
+body[data-page="home"] > header img {
+    max-width: min(100%, 34vw, 160px);
 }
 
 #mainPage #loanCalculator .loan-container {
@@ -52,13 +53,13 @@ body[data-page="home"] #siteFooter :is(.footer-main, .trust-cards) {
 }
 
 @media (max-width: 992px) {
-    body[data-page="home"]:has(#mainPage:not(.hidden)) {
+    body[data-page="home"] {
         --home-header-height: 70px;
     }
 }
 
 @media (max-width: 768px) {
-    body[data-page="home"]:has(#mainPage:not(.hidden)) {
+    body[data-page="home"] {
         --home-gutter: 16px;
     }
 }
@@ -72,5 +73,34 @@ body[data-page="home"] #siteFooter :is(.footer-main, .trust-cards) {
 @media (min-width: 900px) {
     #mainPage #loanInformation .info-features-grid {
         max-width: var(--home-content-max);
+    }
+}
+
+#firebaseAuthContainer.login-shell {
+    width: min(calc(100% - 2 * var(--home-gutter)), 28rem);
+    margin-block: clamp(16px, 3vw, 36px) 0;
+}
+#firebaseAuthContainer :is(.login-card, .account-choice, .login-provider-button),
+#siteFooter :is(.footer-main, .trust-cards) {
+    overflow-wrap: anywhere;
+}
+#siteFooter :is(.social-icons, .hours-row) {
+    flex-wrap: wrap;
+}
+#loanCalculator .preset-buttons {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#loanCalculator .preset-btn {
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 4px;
+}
+@media (max-width: 420px) {
+    #loanCalculator .preset-buttons {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    #firebaseAuthContainer .account-choice {
+        padding: 16px;
     }
 }
