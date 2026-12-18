@@ -9,15 +9,16 @@ const root = path.resolve(__dirname, "..");
 const html = fs.readFileSync(path.join(root, "components/payment.html"), "utf8");
 const code = fs.readFileSync(path.join(root, "components/payment.js"), "utf8");
 
-function setup(query = "?nama=Pelanggan%20Ujian&id=DJ20260001&jumlah=350.50", blockedStorage = false) {
+function setup(query = "?nama=Pelanggan%20Ujian&id=DJ20260001&jumlah=350.50", blockedStorage = false, deviceLanguage = "ms-MY") {
   let now = Date.UTC(2026, 9, 6, 18, 30);
   const nodes = new Map(), intervals = new Map(), timeouts = new Map(), events = {};
   let timerId = 0;
   function element(id, attrs = "") {
     const classes = new Set((attrs.match(/class="([^"]*)"/)?.[1] || "").split(/\s+/));
     const listeners = {};
+    const href = attrs.match(/href="([^"]+)"/)?.[1];
     return {
-      id, hidden: /\bhidden\b/.test(attrs), disabled: /\bdisabled\b/.test(attrs),
+      id, href: href && new URL(href, "https://www.duitjom.my/components/payment.html").href, hidden: /\bhidden\b/.test(attrs), disabled: /\bdisabled\b/.test(attrs),
       textContent: "", value: "", files: [], style: {}, attrs: {}, open: false,
       clicks: 0, focus() { document.activeElement = this; },
       setAttribute(k, v) { this.attrs[k] = String(v); }, getAttribute(k) { return this.attrs[k]; },
@@ -44,6 +45,7 @@ function setup(query = "?nama=Pelanggan%20Ujian&id=DJ20260001&jumlah=350.50", bl
   const storage = new Map();
   class Clock extends Date { constructor(...args) { super(...(args.length ? args : [now])); } static now() { return now; } }
   const context = vm.createContext({
+    navigator: { languages: [deviceLanguage] },
     document, Date: Clock, URL, URLSearchParams, Intl, Math, Number, String,
     sessionStorage: {
       getItem(k) { if (blockedStorage) throw Error("disabled"); return storage.get(k); },
@@ -53,13 +55,20 @@ function setup(query = "?nama=Pelanggan%20Ujian&id=DJ20260001&jumlah=350.50", bl
     requestAnimationFrame(fn) { fn(); },
     setInterval(fn) { const id = ++timerId; intervals.set(id, fn); return id; },
     clearInterval(id) { intervals.delete(id); },
-    setTimeout(fn) { const id = ++timerId; timeouts.set(id, fn); return id; },
+    setTimeout(fn, ms) { const id = ++timerId; timeouts.set(id, { fn, due: now + ms }); return id; },
     clearTimeout(id) { timeouts.delete(id); }
   });
+  for (const file of ["translations.js", "i18n.js"]) {
+    vm.runInContext(fs.readFileSync(path.join(root, "i18n", file), "utf8"), context);
+  }
   vm.runInContext(code, context);
+  vm.runInContext("switchTab('duitnow')", context);
   return {
     get: id => nodes.get(id), run: expression => vm.runInContext(expression, context),
-    advance(seconds) { now += seconds * 1000; for (const fn of [...intervals.values()]) fn(); },
+    advance(seconds) { now += seconds * 1000; for (const fn of [...intervals.values()]) fn();
+      for (const [id, timer] of timeouts) {
+        if (timer.due <= now) { timeouts.delete(id); timer.fn(); }
+      } },
     intervals, timeouts
   };
 }
@@ -73,10 +82,10 @@ test("selecting a bank closes the open picker, updates its label and enables Con
   h.run("selectBank('maybank_qr')");
   assert.equal(h.get("dropdownList").open, false);
   assert.equal(h.get("dropdownBtn").getAttribute("aria-expanded"), "false");
-  assert.equal(h.get("dropdownText").textContent, "Maybank QRPay");
+  assert.equal(h.get("dropdownText").textContent, "Maybank QRpay");
   assert.equal(h.get("selectedCard").hidden, false);
   assert.equal(h.get("continueBtn").disabled, false);
-  assert.equal(h.get("continueText").textContent, "Teruskan · RM 350.50");
+  assert.equal(h.get("continueText").textContent, "Continue · RM 350.50");
 });
 
 test("switching payment methods clears the old bank; transfer opens support", () => {
@@ -88,7 +97,7 @@ test("switching payment methods clears the old bank; transfer opens support", ()
   assert.equal(h.get("qrPage").hidden, true);
   h.run("toggleDropdown(); selectBank('cimb_online')");
   assert.equal(h.get("dropdownList").open, false);
-  assert.equal(h.get("continueBtn").disabled, false);
+  assert.equal(h.get("continueBtn").disabled, true);
   h.run("switchTab('transfer')");
   assert.equal(h.get("transferModal").open, true);
   assert.equal(h.get("dropdownBtn").disabled, true);
@@ -101,13 +110,13 @@ test("QR tap opens the large preview and starts one unchanged same-origin downlo
   assert.equal(h.get("selectionPage").hidden, true);
   assert.equal(h.get("qrPage").hidden, false);
   assert.equal(h.get("qrJumlah").textContent, "350.50");
-  assert.equal(h.get("countdown").textContent, "1:59");
+  assert.equal(h.get("countdown").textContent, "120s");
   assert.equal(h.get("qrRefDisplay").textContent, h.get("noRefDisplay").textContent);
   h.run("openQRPreview()");
   assert.equal(h.get("qrPreview").open, true);
   assert.equal(h.get("qrDownloadLink").clicks, 1);
-  assert.equal(h.get("qrDownloadLink").href, "https://www.duitjom.my/F534F3AA-ACF5-40DB-BEF0-7300EC9FA735.jpeg");
-  assert.match(h.get("qrDownloadLink").download, /^DuitJom-QR-iP8-[0-9]{8}-DJO\.jpeg$/);
+  assert.equal(h.get("qrDownloadLink").href, "https://www.duitjom.my/repayment/duitnow.png?v=20261218");
+  assert.match(h.get("qrDownloadLink").download, /^DuitJom-QR-DJO-2026-10-07-[A-Z]{2}\.png$/);
   assert.equal(h.get("qrDownloadButton").href, h.get("qrDownloadLink").href);
   h.run("closeQRPreview()");
   assert.equal(h.get("qrPreview").open, false);
@@ -117,15 +126,35 @@ test("returning and countdown expiry close the preview and reset the next sessio
   const h = setup();
   h.run("selectBank('tng'); goToQR(); openQRPreview()");
   h.advance(12);
-  assert.equal(h.get("countdown").textContent, "1:47");
+  assert.equal(h.get("countdown").textContent, "108s");
   h.run("backToSelection(); goToQR()");
-  assert.equal(h.get("countdown").textContent, "1:59");
+  assert.equal(h.get("countdown").textContent, "120s");
   h.run("openQRPreview()");
-  h.advance(120);
+  h.advance(119);
+  assert.equal(h.get("countdown").textContent, "1s");
+  h.advance(1);
   assert.equal(h.get("qrPage").hidden, true);
   assert.equal(h.get("qrPreview").open, false);
   assert.equal(h.get("selectionPage").hidden, false);
-  assert.equal(h.get("pageNotice").hidden, false);
+  assert.equal(h.get("expiryDialog").open, true);
+  assert.equal(h.get("expiryDialog").lang, "ms");
+  assert.match(h.get("expiryMessage").textContent, /Ralat/);
+  h.advance(4);
+  assert.equal(h.get("expiryDialog").open, true);
+  h.advance(1);
+  assert.equal(h.get("expiryDialog").open, false);
+});
+
+test("expiry honours the device language and OK dismisses immediately", () => {
+  for (const [tag, language, button] of [["zh-Hant-MY", "zh", "确定"], ["fr-FR", "en", "OK"]]) {
+    const h = setup(undefined, false, tag);
+    h.run("selectBank('tng'); goToQR()");
+    h.advance(120);
+    assert.equal(h.get("expiryDialog").lang, language);
+    assert.equal(h.get("expiryOk").textContent, button);
+    h.run("closeExpiry()");
+    assert.equal(h.get("expiryDialog").open, false);
+  }
 });
 
 test("invalid amounts cannot continue; valid decimal amounts and blocked storage work", () => {

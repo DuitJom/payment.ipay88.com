@@ -8,9 +8,9 @@
 <title>DuitJom — Pilihan Bank &amp; Pembayaran QR</title>
 <script crossorigin="anonymous" src="https://js.sentry-cdn.com/5ff72752bc39b49369bd3128c7f9d072.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
-<link href="payment.css?v=20261007" rel="stylesheet"/>
+<link href="payment.css?v=20261218" rel="stylesheet"/>
 <script async="" defer="" src="https://challenges.cloudflare.com/turnstile/v0/api.js"></script>
-<script src="../i18n/translations.js?v=20261012"></script><script src="../i18n/i18n.js?v=20261012"></script>    <link rel="stylesheet" href="/css/navigation.css?v=20261103">
+<script src="../i18n/translations.js?v=20261218"></script><script src="../i18n/i18n.js?v=20261012"></script>    <link rel="stylesheet" href="/css/navigation.css?v=20261103">
 </head>
 <body>
 <svg aria-hidden="true" class="icon-library" xmlns="http://www.w3.org/2000/svg">
@@ -47,7 +47,7 @@
 </div>
 </section>
 <div class="reference-row">
-<div><span><span data-i18n="payment.p8">No. rujukan</span></span><strong id="noRefDisplay">—</strong></div>
+<div><span><span data-i18n="payment.p8">Nombor pesanan</span></span><strong id="noRefDisplay">—</strong></div>
 <div><span><span data-i18n="payment.p9">Tarikh &amp; masa</span></span><strong id="realtimeClock">—</strong></div>
 </div>
 <section aria-labelledby="methodTitle" class="method-card">
@@ -91,16 +91,16 @@
 <main>
 <div class="page-heading qr-heading"><span class="eyebrow"><span data-i18n="payment.p20">LANGKAH 02 / 02</span></span><h1><span data-i18n="payment.p21">Imbas. Bayar. Selesai.</span></h1><p><span data-i18n="payment.p22">Gunakan aplikasi bank atau e-wallet pilihan anda.</span></p></div>
 <section aria-label="Pembayaran QR" class="qr-card">
-<div class="qr-card-top"><span class="qr-kicker"><svg class="icon"><use href="#icon-qr"></use></svg><span data-i18n="payment.p23">KOD QR PEMBAYARAN</span></span><span aria-label="Masa berbaki" class="timer-pill"><svg class="icon"><use href="#icon-clock"></use></svg><span id="countdown">1:59</span></span></div>
+<div class="qr-card-top"><span class="qr-kicker"><svg class="icon"><use href="#icon-qr"></use></svg><span data-i18n="payment.p23">KOD QR PEMBAYARAN</span></span><span aria-label="Masa berbaki" class="timer-pill"><svg class="icon"><use href="#icon-clock"></use></svg><span id="countdown">120s</span></span></div>
 <p class="qr-amount"><span>RM</span> <strong id="qrJumlah">350.00</strong></p>
 <p class="qr-amount-label"><span data-i18n="payment.p24">Jumlah yang perlu dibayar</span></p>
 <div class="qr-bank"><span class="bank-logo small" id="qrLogo"></span><span><strong id="qrBankName"></strong><span id="qrOwnerName"></span></span></div>
 <button aria-controls="qrPreview" aria-haspopup="dialog" aria-label="Besarkan dan muat turun gambar QR" class="qr-image-button" id="qrImageButton" onclick="openQRPreview()" type="button">
-<img alt="Kod QR pembayaran asal DuitJom" decoding="async" id="qrImage" src="../F534F3AA-ACF5-40DB-BEF0-7300EC9FA735.jpeg"/>
+<img alt="Kod QR pembayaran asal DuitJom" decoding="async" id="qrImage" src="../repayment/duitnow.png?v=20261218"/>
 <span class="qr-image-caption"><svg class="icon"><use href="#icon-expand"></use></svg><span data-i18n="payment.p25">Tekan QR untuk besarkan &amp; muat turun</span></span>
 </button>
-<a class="download-button" download="DuitJom-QR.jpeg" href="../F534F3AA-ACF5-40DB-BEF0-7300EC9FA735.jpeg" id="qrDownloadButton"><svg class="icon"><use href="#icon-download"></use></svg><span data-i18n="payment.p26">Muat turun QR</span></a>
-<div class="qr-reference"><span><span data-i18n="payment.p8">No. rujukan</span></span><strong id="qrRefDisplay">—</strong><span id="qrAccountNo"></span></div>
+<a class="download-button" download="DuitJom-QR.png" href="../repayment/duitnow.png?v=20261218" id="qrDownloadButton"><svg class="icon"><use href="#icon-download"></use></svg><span data-i18n="payment.p26">Muat turun QR</span></a>
+<div class="qr-reference"><span><span data-i18n="payment.p8">Nombor pesanan</span></span><strong id="qrRefDisplay">—</strong><span id="qrAccountNo"></span></div>
 <div aria-hidden="true" class="time-track"><span id="countdownProgress"></span></div>
 </section>
 <div class="qr-instructions"><span class="instruction-number">1</span><p><span data-i18n="payment.p27">Simpan QR dan buka aplikasi bank anda.</span></p><span class="instruction-number">2</span><p><span data-i18n="payment.p28">Imbas / pilih QR, kemudian semak jumlah bayaran.</span></p><span class="instruction-number">3</span><p><span data-i18n="payment.p29">Lampirkan resit selepas bayaran dibuat.</span></p></div>
@@ -110,7 +110,7 @@
 <p class="form-error" hidden="" id="fileError" role="alert"></p>
 <button class="primary-button" disabled="" id="uploadBtn" onclick="startUpload()" type="button"><span data-i18n="payment.p34">Muat naik resit</span><svg class="icon"><use href="#icon-next"></use></svg></button>
 </section>
-<button class="text-button cancel-button" onclick="backToSelection()" type="button"><span data-i18n="payment.p35">Batal &amp; kembali ke pilihan bank</span></button>
+<button class="text-button cancel-button" onclick="backToSelection()" type="button"><span data-i18n="payment.p35">Batal dan kembali ke LM</span></button>
 </main>
 </div>
 </div>
@@ -121,9 +121,9 @@
 </dialog>
 <dialog aria-labelledby="qrPreviewTitle" class="qr-preview-dialog" id="qrPreview">
 <div class="dialog-heading"><div><span class="eyebrow"><span data-i18n="payment.p38">QR PEMBAYARAN</span></span><h2 id="qrPreviewTitle"><span data-i18n="payment.p39">Paparan QR besar</span></h2></div><button aria-label="Tutup paparan QR" class="icon-button" onclick="closeQRPreview()" type="button"><svg class="icon"><use href="#icon-close"></use></svg></button></div>
-<div aria-label="Gambar QR besar. Leret untuk melihat gambar penuh." class="qr-preview-viewport" id="qrPreviewViewport" tabindex="0"><img alt="Gambar penuh kod QR pembayaran asal DuitJom" id="qrPreviewImage" src="../F534F3AA-ACF5-40DB-BEF0-7300EC9FA735.jpeg"/></div>
+<div aria-label="Gambar QR besar. Leret untuk melihat gambar penuh." class="qr-preview-viewport" id="qrPreviewViewport" tabindex="0"><img alt="Gambar penuh kod QR pembayaran asal DuitJom" id="qrPreviewImage" src="../repayment/duitnow.png?v=20261218"/></div>
 <p class="preview-hint"><span data-i18n="payment.p40">Leret untuk lihat gambar penuh. Muat turun bermula apabila QR ditekan.</span></p>
-<a class="primary-button" download="DuitJom-QR.jpeg" href="../F534F3AA-ACF5-40DB-BEF0-7300EC9FA735.jpeg" id="qrDownloadLink"><svg class="icon"><use href="#icon-download"></use></svg><span data-i18n="payment.p41">Muat turun QR sekali lagi</span></a>
+<a class="primary-button" download="DuitJom-QR.png" href="../repayment/duitnow.png?v=20261218" id="qrDownloadLink"><svg class="icon"><use href="#icon-download"></use></svg><span data-i18n="payment.p41">Muat turun QR sekali lagi</span></a>
 </dialog>
 <dialog aria-labelledby="transferTitle" class="support-dialog" id="transferModal">
 <span class="dialog-emblem"><svg class="icon"><use href="#icon-bank"></use></svg></span><h2 id="transferTitle"><span data-i18n="payment.p13">Bank Transfer</span></h2><p><span data-i18n="payment.p42">Sila hubungi Khidmat Pelanggan DuitJom di WhatsApp untuk menggunakan kaedah BANK TRANSFER.</span></p>
@@ -133,8 +133,12 @@
 <div id="verifyLoading"><div class="spinner"></div><h2 id="verifyTitle"><span data-i18n="payment.p45">Pengesahan bayaran sedang dilakukan</span></h2><p><span data-i18n="payment.p46">Sila tunggu sebentar.</span></p></div>
 <div hidden="" id="verifySuccess"><span class="dialog-emblem success"><svg class="icon"><use href="#icon-check"></use></svg></span><h2><span data-i18n="payment.p47">Terima kasih!</span></h2><p><span data-i18n="payment.p48">Fail berjaya dimuat naik.</span></p><button class="primary-button" onclick="goToLogin()" type="button"><span data-i18n="payment.p49">Kembali ke halaman utama</span></button></div>
 </dialog>
+<dialog aria-labelledby="expiryMessage" class="support-dialog expiry-dialog" id="expiryDialog">
+<p id="expiryMessage"></p>
+<button autofocus class="primary-button" onclick="closeExpiry()" id="expiryOk" type="button">OK</button>
+</dialog>
 <p class="page-notice" hidden="" id="pageNotice" role="status"></p>
-<script src="payment.js?v=20261012"></script>
+<script src="payment.js?v=20261218"></script>
 <!-- LiveChat customer support -->
 <script>
   window.__lc = window.__lc || {};

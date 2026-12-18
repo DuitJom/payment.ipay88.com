@@ -167,3 +167,6 @@ html:has(dialog[open]) { overflow: hidden; }
 
 :root { --blue:#1b3a5f; --blue-light:#5dade2; }
 .method-tab:disabled,.bank-picker:disabled { cursor:not-allowed; opacity:.55; }
+
+.expiry-dialog { max-width: 320px; }
+.expiry-dialog .primary-button { margin-top: 16px; }

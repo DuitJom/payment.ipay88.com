@@ -57,7 +57,7 @@ const root = path.resolve(__dirname, '..');
  assert.equal(await page.locator('#namaDisplay').textContent(),'Test Customer');assert(await page.locator('#dropdownBtn').isDisabled());
  await page.locator('#tab-online').click();assert(await page.locator('#dropdownBtn').isDisabled());assert.match(await page.locator('#methodHint').textContent(),/diselenggara/);
  await page.locator('#tab-transfer').click();assert(await page.locator('#transferModal').isVisible());assert.match(await page.evaluate(()=>contactWhatsapp.toString()),/PM-BANKTRANSFER/);await page.locator('#transferModal .secondary-button').click();
- await page.locator('#tab-duitnow').click();await page.locator('#dropdownBtn').click();assert.equal(await page.locator('[data-bank-id]').count(),6);await page.locator('[data-bank-id="duitnow_qr"]').click();await page.locator('#continueBtn').click();assert(await page.locator('#qrPage').isVisible());assert.match(await page.locator('#qrImage').getAttribute('src'),/F534F3AA/);
+ await page.locator('#tab-duitnow').click();await page.locator('#dropdownBtn').click();assert.equal(await page.locator('[data-bank-id]').count(),6);await page.locator('[data-bank-id="duitnow_qr"]').click();await page.locator('#continueBtn').click();assert(await page.locator('#qrPage').isVisible());assert.match(await page.locator('#qrImage').getAttribute('src'),/repayment\/duitnow\.png/);
  await page.locator('.cancel-button').click();assert(await page.locator('#selectionPage').isVisible());
  signedIn=false;await page.goto(base,{waitUntil:'networkidle'});await page.locator('#welcomePopupCloseX').click();
  for(const locale of ['en','ms','zh']){
