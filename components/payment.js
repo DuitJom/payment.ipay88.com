@@ -4,12 +4,11 @@ const pt = key => window.DJ_I18N.t("payment." + key);
 const PAYMENT_NOTE =
   pt("p58");
 
-const BANKS = [{"id": "duitnow_qr", "name": "DuitNow QRpay", "cat": "duitnow", "initials": "QR", "color": "#e90060", "logoUrl": "", "owner": "SHAFIQ SHOP (M) ENTERPRISE", "note": PAYMENT_NOTE}, {"id": "maybank_qr", "name": "Maybank QRpay", "cat": "duitnow", "initials": "MBB", "color": "#FFCC00", "logoUrl": "", "owner": "SHAFIQ SHOP (M) ENTERPRISE", "note": PAYMENT_NOTE}, {"id": "tng", "name": "Touch’N’Go / E-Wallet Payment", "cat": "duitnow", "initials": "TNG", "color": "#1E88E5", "logoUrl": "", "owner": "SHAFIQ SHOP (M) ENTERPRISE", "note": PAYMENT_NOTE}, {"id": "rhb_qr", "name": "RHB DuitNow QRpay", "cat": "duitnow", "initials": "RHB", "color": "#005EB8", "logoUrl": "", "owner": "SHAFIQ SHOP (M) ENTERPRISE", "note": PAYMENT_NOTE}, {"id": "grabpay", "name": "Grabpay", "cat": "duitnow", "initials": "GRAB", "color": "#00B14F", "logoUrl": "", "owner": "SHAFIQ SHOP (M) ENTERPRISE", "note": PAYMENT_NOTE}, {"id": "boost", "name": "Boost / Boost Bank", "cat": "duitnow", "initials": "BST", "color": "#000", "logoUrl": "", "owner": "SHAFIQ SHOP (M) ENTERPRISE", "note": PAYMENT_NOTE}];
+const QR_MERCHANT = "IME (M) SDN BHD - COLLECT";
 
-const QR_SOURCE =
-  "../F534F3AA-ACF5-40DB-BEF0-7300EC9FA735.jpeg";
+const BANKS = [{"id": "duitnow_qr", "name": "DuitNow QRpay", "cat": "duitnow", "initials": "QR", "color": "#e90060", "logoUrl": "", "owner": QR_MERCHANT, "note": PAYMENT_NOTE}, {"id": "maybank_qr", "name": "Maybank QRpay", "cat": "duitnow", "initials": "MBB", "color": "#FFCC00", "logoUrl": "", "owner": QR_MERCHANT, "note": PAYMENT_NOTE}, {"id": "tng", "name": "Touch’N’Go / E-Wallet Payment", "cat": "duitnow", "initials": "TNG", "color": "#1E88E5", "logoUrl": "", "owner": QR_MERCHANT, "note": PAYMENT_NOTE}, {"id": "rhb_qr", "name": "RHB DuitNow QRpay", "cat": "duitnow", "initials": "RHB", "color": "#005EB8", "logoUrl": "", "owner": QR_MERCHANT, "note": PAYMENT_NOTE}, {"id": "grabpay", "name": "Grabpay", "cat": "duitnow", "initials": "GRAB", "color": "#00B14F", "logoUrl": "", "owner": QR_MERCHANT, "note": PAYMENT_NOTE}, {"id": "boost", "name": "Boost / Boost Bank", "cat": "duitnow", "initials": "BST", "color": "#000", "logoUrl": "", "owner": QR_MERCHANT, "note": PAYMENT_NOTE}];
 
-const SESSION_SECONDS = 119;
+const SESSION_SECONDS = 120;
 
 let activeTab = null;
 let selectedBank = null;
@@ -17,6 +16,7 @@ let countdownInterval = null;
 let clockInterval = null;
 let verifyTimeout = null;
 let noticeTimeout = null;
+let expiryTimeout = null;
 let expiresAt = 0;
 let timeLeft = SESSION_SECONDS;
 let currentRef = "";
@@ -36,21 +36,11 @@ const validAmount = () =>
 function generateNoRef() {
   if (currentRef) return currentRef;
 
-  try {
-    currentRef = sessionStorage.getItem("dj_noref") || "";
-  } catch {}
-
-  if (!currentRef) {
-    currentRef =
-      "iP8-" +
-      Math.floor(10000000 + Math.random() * 90000000) +
-      "-DJO";
-
-    try {
-      sessionStorage.setItem("dj_noref", currentRef);
-    } catch {}
-  }
-
+  const date = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+  const letter = () => String.fromCharCode(65 + Math.floor(Math.random() * 26));
+  currentRef = `DJO-${date}-${letter()}${letter()}`;
   return currentRef;
 }
 
@@ -255,14 +245,12 @@ function prepareQRDownloads() {
   const fileName =
     "DuitJom-QR-" +
     generateNoRef().replace(/[^a-zA-Z0-9_-]/g, "") +
-    ".jpeg";
+    ".png";
 
   for (const id of [
     "qrDownloadButton",
     "qrDownloadLink"
   ]) {
-    el(id).href =
-      new URL(QR_SOURCE, document.baseURI).href;
     el(id).download = fileName;
   }
 }
@@ -295,9 +283,6 @@ function goToQR() {
   el("qrLogo").style.color =
     bankTextColor(selectedBank);
   el("qrLogo").textContent = selectedBank.initials;
-
-  el("qrImage").src = QR_SOURCE;
-  el("qrPreviewImage").src = QR_SOURCE;
 
   el("fileInput").value = "";
   el("fileName").textContent =
@@ -367,18 +352,17 @@ function backToSelection() {
   el("qrPage").hidden = true;
   el("selectionPage").hidden = false;
 
+  currentRef = "";
+  el("noRefDisplay").textContent = generateNoRef();
+  el("continueBtn").focus();
   timeLeft = SESSION_SECONDS;
-
   updateCountdownDisplay();
 
   window.scrollTo(0, 0);
 }
 
 function updateCountdownDisplay() {
-  el("countdown").textContent =
-    Math.floor(timeLeft / 60) +
-    ":" +
-    String(timeLeft % 60).padStart(2, "0");
+  el("countdown").textContent = timeLeft + "s";
 
   el("countdownProgress").style.width =
     (
@@ -406,9 +390,7 @@ function tickCountdown() {
   if (timeLeft === 0) {
     backToSelection();
 
-    showNotice(
-      pt("p55")
-    );
+    showExpiry();
   }
 }
 
@@ -425,6 +407,25 @@ function startCountdown() {
     tickCountdown,
     1000
   );
+}
+
+function showExpiry() {
+  const preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
+  const locale = preferred.map(tag => tag?.toLowerCase().split("-")[0])
+    .find(lang => ["en", "ms", "zh"].includes(lang)) || "en";
+  const labels = window.DUITJOM_I18N.locales[locale].payment;
+  const dialog = el("expiryDialog");
+  dialog.lang = locale;
+  el("expiryMessage").textContent = labels.p55;
+  el("expiryOk").textContent = labels.expiryOk;
+  dialog.showModal();
+  clearTimeout(expiryTimeout);
+  expiryTimeout = setTimeout(closeExpiry, 5000);
+}
+
+function closeExpiry() {
+  clearTimeout(expiryTimeout);
+  if (el("expiryDialog").open) el("expiryDialog").close();
 }
 
 function showNotice(message) {
@@ -696,10 +697,27 @@ function init() {
     }
   );
 
+  if (window.location.hash === "#duitnow-qr" && validAmount()) {
+    switchTab("duitnow");
+    selectBank("duitnow_qr");
+    goToQR();
+  }
+
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) {
+      startRealtimeClock();
+      if (el("expiryDialog").open) closeExpiry();
+      if (!el("qrPage").hidden && !el("verifyModal").open) {
+        countdownInterval = setInterval(tickCountdown, 1000);
+        tickCountdown();
+      }
+    }
+  });
+
   window.addEventListener("pagehide", () => {
     clearInterval(countdownInterval);
     clearInterval(clockInterval);
-    clearTimeout(verifyTimeout);
+    clearTimeout(expiryTimeout);
     clearTimeout(noticeTimeout);
   });
 }
